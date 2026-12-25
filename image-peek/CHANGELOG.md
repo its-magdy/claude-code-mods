@@ -3,6 +3,30 @@
 Each version matches `version` in `.claude-plugin/plugin.json` and is tagged
 `image-peek-v<version>`.
 
+## 0.1.3 — 2026-12-25
+
+### Fixed
+
+- In the fullscreen layout, clicking a sent message's chip opens the Images
+  pane even when the chat fills the screen. The hover preview used to push
+  the chip away from the pointer, and the click did nothing.
+- The Images pane's header no longer breaks in the middle of a word in a
+  narrow pane.
+- In iTerm2 and tmux, several large pictures together no longer make the
+  draft's chips or the pane's list disappear. Pictures past Claude Code's
+  2 MiB limit are drawn as colored half-blocks.
+- After a `/clear`, `/resume` or `/peek clear`, a recent screenshot dropped
+  into the prompt again can show in the draft. It used to be skipped.
+- Hover previews and **Open the pane when you paste an image** go by the
+  terminal's own layout, also while the session is open on another device.
+
+### Changed
+
+- The hover preview of a sent image opens over the chat, right of the chips,
+  not above the prompt. In a window under 20 rows, or with too little room
+  beside the chips, there is none; click the chip.
+- Checked against Claude Code 2.1.358.
+
 ## 0.1.2 — 2026-10-28
 
 ### Fixed
