@@ -164,7 +164,7 @@ const BAND = {
   component: 'AbovePrompt',
   requestId: 'above-prompt',
   viewport: FULLSCREEN,
-  props: { hasSurvey: false, isWorking: false, maxRows: 12, bodyColumns: 100, scroll: { offset: 0, bodyRows: 12 }, view: {} },
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 12, bodyColumns: 100, scroll: { offset: 0, bodyRows: 12 }, view: {} },
 } as const
 
 test('fullscreen: the chip lights a hover scope and the band holds its picture', { options: { graphics: 'file' } }, async ($, on) => {
@@ -289,7 +289,7 @@ test('the band above the prompt shows the draft images', async ($, on) => {
       component: 'AbovePrompt',
       requestId: 'above-prompt',
       viewport: FULLSCREEN,
-      props: { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
+      props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
     })
     expect(await ui.find({ key: 'draft-draft-1-5' })).toBeDefined()
     await ui.unmount()
