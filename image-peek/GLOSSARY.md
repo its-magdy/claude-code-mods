@@ -14,7 +14,7 @@ The `[Image #N]` text the engine puts in a prompt where a picture goes.
 _Avoid_: tag, marker
 
 **Source**:
-Where a picture's bytes came from: the clipboard, a file dropped or pasted, or the transcript row of a prompt.
+Where a picture's bytes came from: the clipboard, a file (dropped, pasted, copied or a recent screenshot), or the transcript row of a prompt.
 _Avoid_: origin, kind
 
 **Stage**:
@@ -55,9 +55,21 @@ _Avoid_: task, job
 The folder that holds a session's picture files.
 _Avoid_: cache dir, temp dir
 
+**Lease**:
+A file in the session folder, renewed every hour, whose age tells other sessions whether the folder is still in use.
+_Avoid_: lock, heartbeat
+
 **Intake**:
 How pictures come in: draft intake behind the prompt's placeholders, and stored intake from a prompt's stored row.
 _Avoid_: capture (for both), import
+
+**Arrival**:
+A picture intake found, as a file or as bytes, before it is admitted.
+_Avoid_: candidate, input
+
+**Admit**:
+To make an arrival's PNG and copies and put it in the list, the one way a picture gets listed.
+_Avoid_: add, register
 
 ## Showing
 
@@ -74,17 +86,17 @@ The bigger view of a picture that shows while its chip is hovered.
 _Avoid_: preview popup, tooltip
 
 **Pane**:
-The Images panel beside the chat: the session's pictures listed, or one big.
+The Images panel, beside the chat or above the prompt: the session's pictures listed, or one big.
 _Avoid_: sidebar, viewer
 
 **Cells**:
-A picture drawn as coloured half-block characters, for terminals that cannot draw images.
+A picture drawn as coloured half-block characters, where the terminal cannot draw it as an image.
 _Avoid_: raster, ASCII art
 
 **Thumb**:
-A copy of a picture at most 800 px wide, drawn as an image in the hover card and the pane.
+A copy of a picture at most 800 px on its longer side, drawn as an image in the hover card and the pane.
 _Avoid_: preview
 
 **Small**:
-A copy of a picture at most 400 px wide, drawn as an inline thumbnail under a sent prompt, and the copy every view's cells are made from.
+A copy of a picture at most 400 px on its longer side, drawn as an inline thumbnail in the band or under a sent prompt, and the copy every view's cells are made from.
 _Avoid_: mini, icon
