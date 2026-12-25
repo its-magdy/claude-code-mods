@@ -22,7 +22,7 @@ const MAX_BYTES = 2 * 1024 * 1024
 // The fixed boxes thumbnails are drawn in: inline under a message on the main
 // screen, and the hover card in the fullscreen layout.
 export const INLINE = { columns: 28, rows: 8 }
-const CARD = { columns: 100, rows: 24 }
+export const CARD = { columns: 100, rows: 24 }
 /** The block preview's largest size (Raster takes up to 512 x 256): each cell is a palette entry to paint. */
 const RASTER = { columns: 160, rows: 80 }
 

@@ -65,7 +65,8 @@ export async function drawPane($: $, e: RenderInput<'Pane'>, options: PluginOpti
     const big = e.surface === 'terminal' ? await draw($, e, options, chosen, 'big', columns, rows) : undefined
     return (
       <Box flexDirection="column">
-        <Box flexDirection="row" gap={2}>
+        {/* Wraps whole items: a pane docked in a 120-column window has no room for all in one row. */}
+        <Box flexDirection="row" flexWrap="wrap" columnGap={2}>
           <Text bold>Image {chosen.n}</Text>
           <Text dimColor>{label(chosen)}</Text>
           <Button key="back" label="Back" hotkey="b" onPress={() => update($, selected, () => null)} />
