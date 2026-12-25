@@ -65,7 +65,7 @@ The files live in a folder only you can read (macOS: your per-user temp folder; 
 | Terminal | What you see |
 | --- | --- |
 | Ghostty, cmux, kitty | Real pixels (the terminal reads the PNG from disk) |
-| iTerm2 3.5+ (fullscreen layout; blocks inline on the main screen), tmux with `allow-passthrough on` and `focus-events on` | Real pixels (PNG bytes) |
+| iTerm2 3.5+ (fullscreen layout; blocks on the main screen), tmux with `allow-passthrough on` and `focus-events on` | Real pixels (PNG bytes) |
 | VS Code, Windows Terminal, GNOME Terminal, Konsole, Terminal.app, … | A colored half-block preview; `/peek open N` for full quality |
 
 ## Settings
