@@ -200,7 +200,7 @@ test("fullscreen: a band that reports no layout shows hover previews after the m
     surface: 'terminal',
     component: 'AbovePrompt',
     requestId: 'above-prompt',
-    props: { hasSurvey: false, isWorking: false, maxRows: 12, bodyColumns: 100, scroll: { offset: 0, bodyRows: 12 }, view: {} },
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 12, bodyColumns: 100, scroll: { offset: 0, bodyRows: 12 }, view: {} },
   })
   expect((await band.find({ key: 'preview-draft-1' }))?.type).toBe('Box')
   await band.unmount()

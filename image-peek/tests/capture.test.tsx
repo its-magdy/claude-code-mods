@@ -96,7 +96,7 @@ test('a placeholder the engine put in is captured from the clipboard and shows i
     surface: 'desktop',
     component: 'AbovePrompt',
     requestId: 'above-prompt',
-    props: { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
   })
   expect(await band.find({ key: `draft-${img!.id}` })).toBeDefined()
   await band.unmount()

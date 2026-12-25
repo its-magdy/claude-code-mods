@@ -45,8 +45,8 @@ the API types into `<mod>/.claude-plugin/types/` (ignored by git), and
 requests, every Monday at 06:00 UTC and on demand:
 
 - **mods:** validates the marketplace and each mod with `--strict`, then runs
-  `claude plugin test` on each mod. It runs on Node.js 24 against two Claude
-  Code versions: the pinned one the mods were verified on (`2.1.312`), which
+  `claude plugin test` on each mod. It runs on Node.js 26 against two Claude
+  Code versions: the pinned one the mods were verified on (`2.1.358`), which
   must pass, and `latest`, which only warns.
 - **versions:** writes a table to the run summary comparing the pinned Claude
   Code, the Node.js major and TypeScript with their newest releases, and warns
