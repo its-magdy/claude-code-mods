@@ -167,7 +167,18 @@ const BAND = {
   props: { hasSurvey: false, isWorking: false, maxRows: 12, bodyColumns: 100, scroll: { offset: 0, bodyRows: 12 }, view: {} },
 } as const
 
-test('fullscreen: the chip lights a hover scope and the band holds its picture', { options: { graphics: 'file' } }, async ($, on) => {
+/** A sent prompt's row in the terminal, naming `text`'s pictures. */
+const terminalRow = ($: Parameters<TestBody>[0], text: string, viewport = FULLSCREEN) =>
+  $.ui.mount({
+    plugin: 'image-peek',
+    surface: 'terminal',
+    component: 'UserMessage',
+    requestId: 'msg-1',
+    viewport,
+    props: { text, origin: { kind: 'composer' }, isExpanded: false },
+  })
+
+test("fullscreen: a sent chip's row holds its picture, and the band stays empty so the transcript never scrolls under the pointer", { options: { graphics: 'file' } }, async ($, on) => {
   on('state.get', seed({ images: [SHOT], isDebug: false }))
   on('env.get', noEnv)
   on('ui.render', ($, e) => {
@@ -175,22 +186,61 @@ test('fullscreen: the chip lights a hover scope and the band holds its picture',
     return <Text>engine row</Text>
   })
 
-  const row = await $.ui.mount({
-    plugin: 'image-peek',
-    surface: 'terminal',
-    component: 'UserMessage',
-    requestId: 'msg-1',
-    viewport: FULLSCREEN,
-    props: { text: 'fix the margin in [Image #1]', origin: { kind: 'composer' }, isExpanded: false },
-  })
+  const row = await terminalRow($, SHOT.promptText!)
   // The kit shows a Box by its key alone; its hover styles are the surface's.
   expect((await row.find({ key: 'chip-msg-1-1' }))?.type).toBe('Box')
+  expect((await row.find({ key: 'card-msg-1-1' }))?.type).toBe('Box')
+  expect((await row.find({ type: 'Image' }))?.props.source).toEqual({ file: SHOT.thumb, format: 'png' })
   await row.unmount()
 
   const band = await $.ui.mount(BAND)
-  expect((await band.find({ key: 'preview-msg-1-1' }))?.type).toBe('Box')
-  expect((await band.find({ type: 'Image' }))?.props.source).toEqual({ file: SHOT.thumb, format: 'png' })
+  expect(await band.find({ type: 'Text', text: /engine row/ })).toBeDefined()
+  expect(await band.find({ type: 'Image' })).toBeUndefined()
   await band.unmount()
+})
+
+test("fullscreen: a sent picture's card fits right of the chips; with too little room the chip stands alone", { options: { graphics: 'file' } }, async ($, on) => {
+  const text = '[Image #1] and [Image #2]'
+  const wide = { ...SHOT, width: 3000, height: 300, promptText: text }
+  on('state.get', seed({ images: [wide, { ...wide, id: 'msg-1-2', n: 2 }], isDebug: false }))
+  on('env.get', noEnv)
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine row</Text>
+  })
+  // "  ▣ Image 1  ▣ Image 2  " is 24 columns; two more stay free at the right.
+  const cardOf = async (columns: number, rows: number) => {
+    const row = await terminalRow($, text, { columns, rows, isFullscreen: true })
+    const picture = await row.find({ type: 'Image' })
+    expect((await row.find({ key: 'chip-msg-1-2' }))?.type).toBe('Box')
+    expect((await row.find({ key: 'card-msg-1-2' }))?.type).toBe(picture ? 'Box' : undefined)
+    await row.unmount()
+    return picture?.props
+  }
+  expect((await cardOf(90, 40))?.columns).toBe(64)
+  expect(await cardOf(45, 40)).toBeUndefined() // too narrow
+  expect(await cardOf(90, 19)).toBeUndefined() // too short
+})
+
+test('bytes: pictures too big together for one tree keep their chips; what the byte budget has no room for is drawn as blocks', { options: { graphics: 'bytes' } }, async ($, on) => {
+  const text = '[Image #1] and [Image #2]'
+  const one = { ...SHOT, promptText: text }
+  on('state.get', seed({ images: [one, { ...one, id: 'msg-1-2', n: 2 }], isDebug: false }))
+  // 1.2 MiB each: either fits the engine's 2 MiB a tree, both do not.
+  // The engine reads the header alone: an 800 x 400 PNG's.
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAyAAAAGQCAIAAAAA'.padEnd(1_677_720, 'A')
+  on('fs.read', () => ({ value: { base64: png } }))
+  mock.clock(on)
+  machine(on, { env: { TMPDIR: '/t/' } })
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine row</Text>
+  })
+  const row = await terminalRow($, text)
+  expect((await row.find({ key: 'chip-msg-1-1' }))?.type).toBe('Box')
+  expect((await row.find({ key: 'chip-msg-1-2' }))?.type).toBe('Box')
+  expect(await row.findAll({ type: 'Image' })).toHaveLength(1)
+  await row.unmount()
 })
 
 test('fullscreen: a draft shows as a chip, its picture only on hover', { options: { graphics: 'file' } }, async ($, on) => {
@@ -227,7 +277,7 @@ test('fullscreen: a short band never outgrows its rows; a hint stands in for a t
 })
 
 test('graphics off: the hidden preview says how to open the picture', { options: { graphics: 'off' } }, async ($, on) => {
-  on('state.get', seed({ images: [SHOT], isDebug: false }))
+  on('state.get', seed({ images: [{ ...draftOf(), n: 1 }], isDebug: false }))
   on('env.get', noEnv)
   const band = await $.ui.mount(BAND)
   expect(await band.find({ type: 'Image' })).toBeUndefined()

@@ -191,7 +191,7 @@ test('autoOpenPane: on the main screen a pasted picture opens no pane, whatever 
 })
 
 test("fullscreen: a band that reports no layout shows hover previews after the mobile app's row drew", { options: { graphics: 'file' } }, async ($, on) => {
-  world(on, [SHOT])
+  world(on, [SHOT, { ...SHOT, id: 'draft-1', stage: 'draft', messageId: undefined, promptText: undefined }])
   await drawRow($, 'terminal', FULLSCREEN)
   // The mobile app is never fullscreen; the terminal still is.
   await drawRow($, 'desktop', MAIN_SCREEN)
@@ -202,7 +202,7 @@ test("fullscreen: a band that reports no layout shows hover previews after the m
     requestId: 'above-prompt',
     props: { hasSurvey: false, isWorking: false, maxRows: 12, bodyColumns: 100, scroll: { offset: 0, bodyRows: 12 }, view: {} },
   })
-  expect((await band.find({ key: 'preview-msg-1-1' }))?.type).toBe('Box')
+  expect((await band.find({ key: 'preview-draft-1' }))?.type).toBe('Box')
   await band.unmount()
 })
 

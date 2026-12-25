@@ -64,7 +64,8 @@ Both are in `/config`:
 - A file you drop or paste as a path shows once you send, since Claude Code doesn't tell a mod which file it was. Until then, on macOS with Full Disk Access, the mod may show a screenshot from the last two minutes as a guess, which can be a different picture.
 - Over SSH there is no local clipboard: images show once sent.
 - Hovering needs the fullscreen layout, where Claude Code tracks the mouse.
-- The hover preview gets the rows left above the prompt. When there are fewer than 6 (a short window, a long draft), it shows "Image N · click to open" instead of a tiny picture.
+- The hover preview of a sent image opens over the chat, right of the chips. In a window under 20 rows, or with too little room beside the chips, there is none; click the chip. Near the top of the screen, lines of the reply can show through the picture's lower part.
+- The hover preview of an image in your draft gets the rows left above the prompt. When there are fewer than 6 (a short window, a long draft), it shows "Image N · click to open" instead of a tiny picture.
 - The Images pane takes the keyboard when it opens only if the prompt is empty. With a draft in the prompt, click inside the pane before using Esc, `b`, `o` or `c` there.
 
 ## Permissions and privacy

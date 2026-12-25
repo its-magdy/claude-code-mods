@@ -18,11 +18,15 @@ type Mode = 'file' | 'bytes' | 'blocks' | 'off'
 type View = 'inline' | 'card' | 'pane' | 'big'
 type Size = { columns: number; rows: number }
 
+/** The PNG bytes one drawing's tree may hold, all its pictures together: the engine refuses one with more, chips and all. */
 const MAX_BYTES = 2 * 1024 * 1024
+/** What is left of a drawing's PNG bytes, shared by the pictures it draws. */
+export type ByteBudget = { left: number }
+export const byteBudget = (): ByteBudget => ({ left: MAX_BYTES })
 // The fixed boxes thumbnails are drawn in: inline under a message on the main
 // screen, and the hover card in the fullscreen layout.
 export const INLINE = { columns: 28, rows: 8 }
-const CARD = { columns: 100, rows: 24 }
+export const CARD = { columns: 100, rows: 24 }
 /** The block preview's largest size (Raster takes up to 512 x 256): each cell is a palette entry to paint. */
 const RASTER = { columns: 160, rows: 80 }
 
@@ -34,7 +38,7 @@ let isTmux = false
 // them empty, and keys name the picture as made (its id and when it was
 // added), so a picture that left the list is never asked for again, and one
 // restored at the same path (its files made anew) is drawn afresh. 32M
-// base64 chars hold the band's dozen previews even at the 2 MiB cap. The
+// base64 chars hold a dozen previews even at the 2 MiB cap. The
 // cells' budget is three of the largest views for every kept image plus one:
 // the sizes on screen at once (inline, card, band, the pane's list and its
 // big view) weigh less, so making one never evicts another still drawn (a
@@ -138,7 +142,11 @@ function cellsMade($: $, img: PeekImage, size: Size) {
   return made($, cells, cellKey(img, size), work => makeCells($, work, img, size))
 }
 
-/** One picture at most `columns` x `rows` cells, drawn the way this terminal can; no process runs here. */
+/**
+ * One picture at most `columns` x `rows` cells, drawn the way this terminal
+ * can; no process runs here. Pictures drawn in one tree share a `budget`: a
+ * PNG it has no room for is drawn as blocks.
+ */
 export async function draw(
   $: $,
   e: RenderInput<'UserMessage' | 'Pane' | 'AbovePrompt', 'terminal'>,
@@ -147,6 +155,7 @@ export async function draw(
   view: View,
   columns: number,
   rows: number,
+  budget: ByteBudget = byteBudget(),
 ): Promise<RenderElement> {
   const { Image, Raster, Text } = $.ui.resolve(e)
   const size = fit(img, columns, rows)
@@ -156,7 +165,11 @@ export async function draw(
   if (how === 'file') return <Image key={`img-${img.id}-${view}`} source={{ file, format: 'png' }} {...size} alt={alt} />
   if (how === 'bytes') {
     const png = await pngBytes($, img, file)
-    if (png) return <Image key={`img-${img.id}-${view}`} source={{ png }} {...size} alt={alt} />
+    const bytes = png ? (png.length * 3) / 4 : 0
+    if (png && bytes <= budget.left) {
+      budget.left -= bytes
+      return <Image key={`img-${img.id}-${view}`} source={{ png }} {...size} alt={alt} />
+    }
   }
   if (how === 'blocks' || how === 'bytes') {
     const box = cellSize(img, columns, rows)

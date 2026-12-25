@@ -9,7 +9,7 @@ import type { EngineInterface, PluginOptions, RenderElement, RenderInput } from 
 import type { PeekImage } from '../types'
 import { platform } from './host'
 import { drafts, sent } from './list'
-import { draw } from './picture'
+import { byteBudget, draw } from './picture'
 import { pictures } from './pictures'
 import { isFullscreen } from './session'
 
@@ -65,7 +65,8 @@ export async function drawPane($: $, e: RenderInput<'Pane'>, options: PluginOpti
     const big = e.surface === 'terminal' ? await draw($, e, options, chosen, 'big', columns, rows) : undefined
     return (
       <Box flexDirection="column">
-        <Box flexDirection="row" gap={2}>
+        {/* Wraps whole items: a pane docked in a 120-column window has no room for all in one row. */}
+        <Box flexDirection="row" flexWrap="wrap" columnGap={2}>
           <Text bold>Image {chosen.n}</Text>
           <Text dimColor>{label(chosen)}</Text>
           <Button key="back" label="Back" hotkey="b" onPress={() => update($, selected, () => null)} />
@@ -87,9 +88,10 @@ export async function drawPane($: $, e: RenderInput<'Pane'>, options: PluginOpti
     )
   }
 
+  const budget = byteBudget()
   const section = async (title: string, items: PeekImage[]) => {
     if (items.length === 0) return []
-    const pics = e.surface === 'terminal' ? await Promise.all(items.map(img => draw($, e, options, img, 'pane', columns, 10))) : []
+    const pics = e.surface === 'terminal' ? await Promise.all(items.map(img => draw($, e, options, img, 'pane', columns, 10, budget))) : []
     return [
       <Text key={`title-${title}`} bold>
         {title}
