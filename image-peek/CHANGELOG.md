@@ -3,6 +3,23 @@
 Each version matches `version` in `.claude-plugin/plugin.json` and is tagged
 `image-peek-v<version>`.
 
+## 0.1.4 — 2026-12-25
+
+### Fixed
+
+- In iTerm2 outside the fullscreen layout, the Images pane draws pictures as
+  colored half-blocks. It used to show only an "Image N" label.
+- Esc closes a pane opened by **Open the pane when you paste an image**, as
+  its header says. It used to only give the keys back to the prompt.
+
+### Docs
+
+- README: on macOS the mod can copy any image saved to your screenshot folder
+  in the last two minutes, not only a screenshot, and not only with Full Disk
+  Access.
+- README: more limits (how many images are kept, the 2 MiB drawing limit, the
+  pane's minimum width, SSH, tmux, compaction) and a table of `/peek` commands.
+
 ## 0.1.3 — 2026-12-25
 
 ### Fixed
