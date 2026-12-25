@@ -10,7 +10,7 @@ import type { ApiContentBlock } from 'claude-code'
 import type { PeekImage } from '../types'
 
 export const MAX_KEPT = 40
-/** Sent pictures (past the draft) the band and the pane hold at most. */
+/** Sent pictures (past the draft) the pane holds at most. */
 const SHOWN_SENT = 12
 const PLACEHOLDER = /\[Image #(\d+)\]/g
 

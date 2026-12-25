@@ -9,7 +9,7 @@ import type { EngineInterface, PluginOptions, RenderElement, RenderInput } from 
 import type { PeekImage } from '../types'
 import { platform } from './host'
 import { drafts, sent } from './list'
-import { draw } from './picture'
+import { byteBudget, draw } from './picture'
 import { pictures } from './pictures'
 import { isFullscreen } from './session'
 
@@ -88,9 +88,10 @@ export async function drawPane($: $, e: RenderInput<'Pane'>, options: PluginOpti
     )
   }
 
+  const budget = byteBudget()
   const section = async (title: string, items: PeekImage[]) => {
     if (items.length === 0) return []
-    const pics = e.surface === 'terminal' ? await Promise.all(items.map(img => draw($, e, options, img, 'pane', columns, 10))) : []
+    const pics = e.surface === 'terminal' ? await Promise.all(items.map(img => draw($, e, options, img, 'pane', columns, 10, budget))) : []
     return [
       <Text key={`title-${title}`} bold>
         {title}

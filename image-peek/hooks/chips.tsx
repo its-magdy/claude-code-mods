@@ -12,7 +12,7 @@ import type { EngineInterface, PluginOptions, RenderElement, RenderInput } from 
 import type { PeekImage } from '../types'
 import { drafts, forRow } from './list'
 import { openPane } from './pane'
-import { CARD, INLINE, draw } from './picture'
+import { CARD, INLINE, byteBudget, draw } from './picture'
 import { pictures } from './pictures'
 import { isDebugOn, isFullscreen, probe } from './session'
 
@@ -73,7 +73,7 @@ function hoverChip($: $, e: Input, img: PeekImage, where: Where, card?: RenderEl
  * The cards a sent row's chips show on hover, by picture: over the transcript,
  * moving nothing. Each stands on the chips' row, right of the last chip: near
  * the top of the screen the terminal moves a card down to fit it, and one over
- * its own chip would take the chip's click. Undefined with too little room.
+ * its own chip would take the chip's click. None with too little room.
  */
 async function cards($: $, e: RenderInput<'UserMessage', 'terminal'>, options: PluginOptions, mine: readonly PeekImage[]) {
   const { Box } = $.ui.resolve(e)
@@ -89,7 +89,8 @@ async function cards($: $, e: RenderInput<'UserMessage', 'terminal'>, options: P
   // about a third leaves the message itself in sight.
   const cardRows = Math.min(CARD.rows, Math.floor(rows * 0.3))
   if (room < MIN_CARD_COLUMNS || cardRows < MIN_CARD_ROWS) return []
-  const pictures = await Promise.all(mine.map(img => draw($, e, options, img, 'card', room, cardRows)))
+  const budget = byteBudget()
+  const pictures = await Promise.all(mine.map(img => draw($, e, options, img, 'card', room, cardRows, budget)))
   return mine.map((img, i) => (
     <Box key={`card-${img.id}`} position="absolute" left={end - starts[i]!} bottom={0} display="none" hover={{ scope: scopeOf(img), display: 'flex' }}>
       {pictures[i]}
@@ -137,11 +138,12 @@ export async function drawBand($: $, e: RenderInput<'AbovePrompt'>, options: Plu
   const room = e.props.maxRows - 1
   const bigRows = room - 1
   const hasRoom = bigRows >= MIN_CARD_ROWS
+  const budget = byteBudget()
   const previews = hasRoom
-    ? await Promise.all(hovered.map(img => draw($, e, options, img, 'card', e.props.bodyColumns - 2, bigRows)))
+    ? await Promise.all(hovered.map(img => draw($, e, options, img, 'card', e.props.bodyColumns - 2, bigRows, budget)))
     : []
   const rows = Math.max(2, Math.min(INLINE.rows, e.props.maxRows - 1))
-  const pics = isHover ? [] : await Promise.all(inPrompt.map(img => draw($, e, options, img, 'inline', INLINE.columns, rows)))
+  const pics = isHover ? [] : await Promise.all(inPrompt.map(img => draw($, e, options, img, 'inline', INLINE.columns, rows, budget)))
   return (
     <Box flexDirection="column">
       {room >= 1 && hovered.map((img, i) => preview($, e, img, previews[i]))}
@@ -196,7 +198,8 @@ export async function drawRow(
 
   const { Box, Text } = $.ui.resolve(e)
   if (!canHover(e)) {
-    const thumbs = await Promise.all(mine.map(img => draw($, e, options, img, 'inline', INLINE.columns, INLINE.rows)))
+    const budget = byteBudget()
+    const thumbs = await Promise.all(mine.map(img => draw($, e, options, img, 'inline', INLINE.columns, INLINE.rows, budget)))
     return (
       <Box flexDirection="column">
         {row}

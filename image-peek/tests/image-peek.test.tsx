@@ -222,6 +222,27 @@ test("fullscreen: a sent picture's card fits right of the chips; with too little
   expect(await cardOf(90, 19)).toBeUndefined() // too short
 })
 
+test('bytes: pictures too big together for one tree keep their chips; what the byte budget has no room for is drawn as blocks', { options: { graphics: 'bytes' } }, async ($, on) => {
+  const text = '[Image #1] and [Image #2]'
+  const one = { ...SHOT, promptText: text }
+  on('state.get', seed({ images: [one, { ...one, id: 'msg-1-2', n: 2 }], isDebug: false }))
+  // 1.2 MiB each: either fits the engine's 2 MiB a tree, both do not.
+  // The engine reads the header alone: an 800 x 400 PNG's.
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAyAAAAGQCAIAAAAA'.padEnd(1_677_720, 'A')
+  on('fs.read', () => ({ value: { base64: png } }))
+  mock.clock(on)
+  machine(on, { env: { TMPDIR: '/t/' } })
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine row</Text>
+  })
+  const row = await terminalRow($, text)
+  expect((await row.find({ key: 'chip-msg-1-1' }))?.type).toBe('Box')
+  expect((await row.find({ key: 'chip-msg-1-2' }))?.type).toBe('Box')
+  expect(await row.findAll({ type: 'Image' })).toHaveLength(1)
+  await row.unmount()
+})
+
 test('fullscreen: a draft shows as a chip, its picture only on hover', { options: { graphics: 'file' } }, async ($, on) => {
   const draft = draftOf()
   on('state.get', seed({ images: [draft], isDebug: false }))
