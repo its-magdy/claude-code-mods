@@ -82,7 +82,7 @@ Both are in `/config`:
 - Pictures are drawn in the terminal only. In Claude Code's other apps you get chips on sent messages, and the pane shows a picture's file path with an **Open** button.
 - The mod keeps the newest 40 images of a session, and the pane lists the newest 12 sent ones.
 - In iTerm2 and tmux, Claude Code draws at most 2 MiB of images at once (the draft's, one message's, or the pane's list). A picture past that is drawn as colored half-blocks.
-- You see only an "Image N" label in tmux without the options above, in tmux inside a terminal that can't draw images, and in the pane on iTerm2's main screen. Set **How to draw images** to `blocks` there.
+- You see only an "Image N" label in tmux without the options above, and in tmux inside a terminal that can't draw images. Set **How to draw images** to `blocks` there.
 - After a resume, images from before the last compaction are not read back.
 - Claude Code doesn't hand a normal mod the pasted image before you send, so the preview shown while typing is the mod's own copy from the clipboard. If the clipboard changed in between (or Claude Code dropped the paste), it can be wrong until you send.
 - A file you drop or paste as a path shows once you send, since Claude Code doesn't tell a mod which file it was. Until then the mod may show a guess, which can be a different picture: the image on your clipboard or, on macOS, the newest image saved to your screenshot folder in the last two minutes.

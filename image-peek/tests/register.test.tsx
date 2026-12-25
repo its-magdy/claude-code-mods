@@ -44,10 +44,10 @@ function world(on: On, list: PeekImage[] = []) {
     stored.set(e.key, e.value)
     return { value: { isSet: true, version: ++version } }
   })
-  const opened: { focus?: boolean }[] = []
+  const opened: { focus?: boolean; closeOnEscape?: boolean }[] = []
   let isPlaced = true
   on('ui.open', (_, e) => {
-    opened.push({ focus: e.focus })
+    opened.push({ focus: e.focus, closeOnEscape: e.closeOnEscape })
     return { value: isPlaced ? { isPlaced: true as const } : { isPlaced: false as const, reason: 'no surface' } }
   })
   const logs: { text: string; to?: string }[] = []
@@ -118,7 +118,7 @@ async function drawRow($: $, surface: 'terminal' | 'desktop', viewport?: RenderV
 test('/peek counts the pictures and opens the pane on the list, saying when nothing draws it', async ($, on) => {
   const w = world(on, [SHOT])
   expect(await peek($, '')).toBe('1 image.')
-  expect([w.opened, w.selected()]).toEqual([[{ focus: true }], null])
+  expect([w.opened, w.selected()]).toEqual([[{ focus: true, closeOnEscape: true }], null])
   w.unplace()
   expect(await peek($, '')).toBe('1 image (no surface draws the pane here).')
 })
@@ -126,7 +126,7 @@ test('/peek counts the pictures and opens the pane on the list, saying when noth
 test('/peek N shows the picture big in the pane', { options: { graphics: 'file' } }, async ($, on) => {
   const w = world(on, [SHOT])
   expect(await peek($, '1')).toBe('Showing Image #1.')
-  expect([w.opened, w.selected()]).toEqual([[{ focus: true }], SHOT.id])
+  expect([w.opened, w.selected()]).toEqual([[{ focus: true, closeOnEscape: true }], SHOT.id])
   expect(w.runs.filter(r => r.argv[0] === 'open')).toEqual([])
 })
 
@@ -171,13 +171,14 @@ test('autoOpenPane: the first pasted picture opens the pane in fullscreen, keys 
   await paste($, w, 1)
   await paste($, w, 2)
   expect(w.list().map(img => img.n)).toEqual([1, 2])
-  expect(w.opened).toEqual([{ focus: undefined }])
+  // Its header says "Esc closes", so it must.
+  expect(w.opened).toEqual([{ focus: undefined, closeOnEscape: true }])
 
   await $.session.end({ sessionId: 'sess-1', reason: 'clear', resume: { id: 'sess-1' } })
   await w.clock.advance(300)
   await w.clock.settle()
   await paste($, w, 1)
-  expect(w.opened).toEqual([{ focus: undefined }, { focus: undefined }])
+  expect(w.opened).toEqual([{ focus: undefined, closeOnEscape: true }, { focus: undefined, closeOnEscape: true }])
 })
 
 test('autoOpenPane: on the main screen a pasted picture opens no pane, whatever a remote surface reports', { options: { autoOpenPane: true, graphics: 'off' } }, async ($, on) => {
