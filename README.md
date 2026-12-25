@@ -1,5 +1,7 @@
 # claude-code-mods
 
+> Mods for Claude Code that install, update and turn on or off one at a time.
+
 [![check](https://github.com/its-magdy/claude-code-mods/actions/workflows/check.yml/badge.svg)](https://github.com/its-magdy/claude-code-mods/actions/workflows/check.yml)
 
 Mods for [Claude Code](https://code.claude.com): each lives in its own folder,
@@ -8,7 +10,18 @@ or off on its own.
 
 | Mod | What it does |
 | --- | --- |
-| [image-peek](./image-peek) | See the images you paste instead of just `[Image #N]`. |
+| [image-peek](./image-peek) ([changelog](image-peek/CHANGELOG.md)) | See the images you paste instead of just `[Image #N]`. |
+
+---
+
+- [Install](#install)
+- [Developing](#developing)
+  - [CI](#ci)
+  - [Releasing](#releasing)
+- [Security](#security)
+- [License](#license)
+
+---
 
 ## Install
 
@@ -39,6 +52,9 @@ Once Claude Code has loaded a mod from its folder (the command above) it writes
 the API types into `<mod>/.claude-plugin/types/` (ignored by git), and
 `npx -p typescript tsc -p <mod>` type-checks it.
 
+[`image-peek/GLOSSARY.md`](image-peek/GLOSSARY.md) defines the words its code
+and docs use.
+
 ### CI
 
 [`check.yml`](.github/workflows/check.yml) runs on pushes to `main`, pull
@@ -49,7 +65,7 @@ requests, every Monday at 06:00 UTC and on demand:
   Code versions: the pinned one the mods were verified on (`2.1.358`), which
   must pass, and `latest`, which only warns.
 - **versions:** writes a table to the run summary comparing the pinned Claude
-  Code, the Node.js major and TypeScript with their newest releases, and warns
+  Code, the Node.js major and TypeScript with their newest releases (for Node.js, the newest LTS), and warns
   when Claude Code or Node.js is behind.
 
 After checking a mod on a newer Claude Code release, raise the pin in the
@@ -66,8 +82,9 @@ In the same PR, add the version's entry to `<mod>/CHANGELOG.md` under a
 `## <version>` heading; `check` fails without it. Once the PR is merged,
 [`release.yml`](.github/workflows/release.yml) tags the merge commit
 `<mod>-v<version>` and publishes a release with that entry and the install
-command as notes. It skips versions that already have a tag, so you can re-run
-it from the Actions tab if a release fails.
+command as notes. It skips versions that already have a tag, so re-running it
+from the Actions tab is safe. If it failed after pushing the tag, delete that
+tag before you re-run it, or the version is skipped.
 
 ## Security
 
