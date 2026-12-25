@@ -85,11 +85,11 @@ export async function graphics($: $, options: PluginOptions): Promise<Mode> {
 }
 
 /**
- * How a picture is drawn in a given view. iTerm2 draws bytes only under the
- * fullscreen layout (tmux in either), so its main-screen thumbnails are blocks.
+ * How a picture is drawn now. iTerm2 draws bytes only under the fullscreen
+ * layout (tmux in either), so on the main screen its pictures are blocks.
  */
-function drawAs(how: Mode, view: View): Mode {
-  if (how === 'bytes' && view === 'inline' && !isFullscreen() && !isTmux) return 'blocks'
+function drawAs(how: Mode): Mode {
+  if (how === 'bytes' && !isFullscreen() && !isTmux) return 'blocks'
   return how
 }
 
@@ -161,7 +161,7 @@ export async function draw(
   const size = fit(img, columns, rows)
   const alt = `Image ${img.n}`
   const file = view === 'inline' ? img.small : img.thumb
-  const how = drawAs(await graphics($, options), view)
+  const how = drawAs(await graphics($, options))
   if (how === 'file') return <Image key={`img-${img.id}-${view}`} source={{ file, format: 'png' }} {...size} alt={alt} />
   if (how === 'bytes') {
     const png = await pngBytes($, img, file)

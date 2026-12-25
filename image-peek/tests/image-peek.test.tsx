@@ -986,3 +986,32 @@ test("a sent row's chip opens the pane on its picture; Back goes to the list", a
   expect(await list.find({ key: 'back' })).toBeUndefined()
   await list.unmount()
 })
+
+test("bytes: iTerm2's pane is drawn as blocks on the main screen, and as an image in fullscreen", { options: { graphics: 'bytes' } }, async ($, on) => {
+  const clock = mock.clock(on)
+  on('state.get', seed({ images: [SHOT], isDebug: false }))
+  machine(on, { env: { TMPDIR: '/t/' }, disk: [SHOT.small] })
+  on('fs.read', (_, e) => ({
+    value: { base64: e.path.endsWith('.bmp') ? tinyBmp() : 'iVBORw0KGgoAAAANSUhEUgAAAyAAAAGQCAIAAAAA'.padEnd(400, 'A') },
+  }))
+  const drawn = async (isFullscreen: boolean) => {
+    const mount = () =>
+      $.ui.mount({
+        plugin: 'image-peek',
+        surface: 'terminal',
+        component: 'Pane',
+        requestId: 'image-peek',
+        viewport: { columns: 100, rows: 40, isFullscreen },
+        props: { title: 'Images', isFocused: false, bodyColumns: 40, placement: isFullscreen ? 'dock' : 'inline', scroll: { offset: 0, bodyRows: 20 }, view: {} },
+      })
+    // The first drawing asks for the cells; the second has them.
+    await (await mount()).unmount()
+    await clock.settle()
+    const pane = await mount()
+    const types = [(await pane.find({ type: 'Image' }))?.type, (await pane.find({ type: 'Raster' }))?.type]
+    await pane.unmount()
+    return types
+  }
+  expect(await drawn(false)).toEqual([undefined, 'Raster'])
+  expect(await drawn(true)).toEqual(['Image', undefined])
+})

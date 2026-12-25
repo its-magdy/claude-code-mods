@@ -82,9 +82,8 @@ In the same PR, add the version's entry to `<mod>/CHANGELOG.md` under a
 `## <version>` heading; `check` fails without it. Once the PR is merged,
 [`release.yml`](.github/workflows/release.yml) tags the merge commit
 `<mod>-v<version>` and publishes a release with that entry and the install
-command as notes. It skips versions that already have a tag, so re-running it
-from the Actions tab is safe. If it failed after pushing the tag, delete that
-tag before you re-run it, or the version is skipped.
+command as notes. It skips versions that already have a release, so if one
+fails you can re-run it from the Actions tab; a tag already pushed is kept.
 
 ## Security
 

@@ -32,11 +32,11 @@ export async function openPane($: $, img?: PeekImage) {
   return $.ui.open({ id: PANE, title: 'Images', focus: true, closeOnEscape: true })
 }
 
-/** Opens the pane once a session for a picture just pasted, where the setting asks and a pointer can reach it; the keys stay in the prompt. */
+/** Opens the pane once a session for a picture just pasted, where the setting asks and a pointer can reach it; the keys stay in the prompt, and Escape closes it as it does one asked for. */
 export async function offerPane($: $, options: PluginOptions) {
   if (options.autoOpenPane !== true || !isFullscreen() || isOffered) return
   isOffered = true
-  await $.ui.open({ id: PANE, title: 'Images' })
+  await $.ui.open({ id: PANE, title: 'Images', closeOnEscape: true })
 }
 
 /**
