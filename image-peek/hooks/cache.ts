@@ -56,18 +56,10 @@ export class Lru<V> {
     this.entries.delete(key)
     this.total -= entry.weight
   }
-
-  get size() {
-    return this.entries.size
-  }
-
-  get weight() {
-    return this.total
-  }
 }
 
 /** What makes a value for a drawing cache, in the work that makes it; nothing when it can't be made. */
-export type Make<V> = (work: Work) => Promise<V | undefined>
+type Make<V> = (work: Work) => Promise<V | undefined>
 
 /** A cache of values made off the drawing: one Lru, one job and one waiter per key, all of one generation. */
 export type DrawingCache<V> = {
@@ -125,9 +117,7 @@ export async function made<V>($: $, cache: DrawingCache<V>, key: string, make: M
         const value = await make(work)
         // Stale work's value goes to its own generation's cache: no drawing asks there again.
         cache.held(work).values.set(key, value ?? null)
-      })
-        .then(() => undefined)
-        .finally(() => jobs.delete(key))
+      }).finally(() => jobs.delete(key))
       jobs.set(key, job)
     }
     await job

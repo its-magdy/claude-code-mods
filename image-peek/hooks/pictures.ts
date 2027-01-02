@@ -38,7 +38,7 @@ export type Work = { readonly born: number; folder?: Promise<Folder>; readonly f
 const begin = (): Work => ({ born: generation, files: new Set() })
 
 /** False once a newer generation began: the work's next step stops it. */
-export const isLive = (work: Work) => work.born === generation
+const isLive = (work: Work) => work.born === generation
 
 /**
  * A value per generation: the work's, else the current one's. It is made
@@ -54,9 +54,6 @@ export function perGeneration<T>(make: () => T): (work?: Work) => T {
     return held.value
   }
 }
-
-/** The current generation: every listed picture was made in it. */
-export const generationNow = () => generation
 
 /** What a step of stale work throws; `later` and `run` catch it and end the work. */
 class Stale extends Error {}
@@ -147,8 +144,8 @@ export async function pictures($: $) {
 }
 
 /**
- * Changes the list for the work, capped to the newest MAX_KEPT, and lets go
- * of the entries it drops (see `release`); resolves to the list as kept.
+ * Changes the list for the work, capped to the newest MAX_KEPT, and deletes
+ * the files of the entries it drops; resolves to the list as kept.
  * Stale work stops here, the change not made.
  */
 export async function keep($: $, work: Work, change: (list: PeekImage[]) => PeekImage[]) {
@@ -168,17 +165,9 @@ export async function keep($: $, work: Work, change: (list: PeekImage[]) => Peek
     dropped = list.filter(img => !kept.some(entry => entry.id === img.id))
     return kept
   })
-  await release($, dropped, 'delete')
+  await remove($, dropped.flatMap(filesOf))
   if (!isKept) throw new Stale('stale work')
   return kept
-}
-
-/**
- * Lets go of pictures that left the list: with `files: 'delete'` the files
- * each recorded as its own, wherever the session's folder is now.
- */
-async function release($: $, dropped: readonly PeekImage[], files: 'delete' | 'leave') {
-  if (files === 'delete') await remove($, dropped.flatMap(filesOf))
 }
 
 /** Deletes the files the work made that no kept picture owns. */
@@ -191,8 +180,8 @@ async function end($: $, work: Work) {
 }
 
 /**
- * Begins a new generation with an empty list, and lets go of what it held.
- * `files: 'delete'` deletes their files; 'leave' when the folder goes whole.
+ * Begins a new generation with an empty list. `files: 'delete'` deletes the
+ * dropped pictures' files; 'leave' when the folder goes whole.
  */
 export async function reset($: $, files: 'delete' | 'leave') {
   generation++
@@ -201,7 +190,7 @@ export async function reset($: $, files: 'delete' | 'leave') {
     dropped = list
     return []
   })
-  await release($, dropped, files)
+  if (files === 'delete') await remove($, dropped.flatMap(filesOf))
 }
 
 /**
@@ -257,17 +246,15 @@ export function later($: $, label: string, job: (work: Work) => Promise<unknown>
       .then(() => end($, work))
       .catch(failed)
   })
-  return work
 }
 
-/** Runs work of the current generation now, and ends it; undefined when it stopped stale. */
-export async function run<T>($: $, job: (work: Work) => Promise<T>): Promise<T | undefined> {
+/** Runs work of the current generation now, and ends it; stale work stops quietly. */
+export async function run($: $, job: (work: Work) => Promise<unknown>): Promise<void> {
   const work = begin()
   try {
-    return await job(work)
+    await job(work)
   } catch (error) {
-    if (error instanceof Stale) return undefined
-    throw error
+    if (!(error instanceof Stale)) throw error
   } finally {
     await end($, work)
   }

@@ -1,10 +1,7 @@
 // Draft intake: the pictures behind the draft's "[Image #N]". The prompt
 // hooks hand over each event and the box it left; which placeholders came,
-// went or are missing, and where each picture comes from, is decided here.
-// The file the same paste named, else the clipboard when it holds an image
-// copied since the last grab, else a screenshot saved just now (a file
-// dropped into the prompt reaches the engine unseen). A submit tags the
-// draft's pictures with the prompt's text.
+// went or are missing, and where each picture comes from (see `pickSource`),
+// is decided here. A submit tags the draft's pictures with the prompt's text.
 
 import type { EngineInterface, PluginOptions, PromptBox, PromptChangeInput, PromptEditInput, PromptSubmitInput } from 'claude-code'
 
@@ -138,7 +135,7 @@ async function copyDropped($: $, work: Work, paths: string[]) {
  * copies the work made; what no kept picture takes goes when the work ends.
  */
 async function captureDraft($: $, options: PluginOptions, work: Work, ns: number[], via: string, files: string[]) {
-  // The session folder is made even when every placeholder is skipped.
+  // Asked for before any other wait: once the session switched, this would make the new session's folder.
   await folder($, work)
   const { inFlight } = intake(work)
   for (const [i, n] of ns.entries()) {
@@ -221,12 +218,7 @@ async function copied($: $, work: Work, path: string) {
   return copy === undefined ? undefined : { file: copy, source: 'file' as const }
 }
 
-/**
- * The newest image among the screenshot folders' `files` saved in the last
- * two minutes that no other placeholder took (`skip`). A file dropped into
- * the prompt reaches the engine without passing `prompt.edit`, so this is
- * how the draft finds it.
- */
+/** The newest image among `files` saved within SHOT_WINDOW_MS and not in `skip`. */
 function newestShot(files: readonly Shot[], now: number, skip: ReadonlySet<string>) {
   let best: Shot | undefined
   for (const f of files) {

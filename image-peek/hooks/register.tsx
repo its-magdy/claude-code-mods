@@ -45,8 +45,6 @@ export const register: Register = (on, options) => {
     return result
   })
 
-  // The draft's pictures: what a paste, a drop or an engine insert put in
-  // the box, and the tag a submit gives them (see capture.ts).
   on('prompt.edit', async ($, e, next) => {
     const box = await next(e)
     await edited($, options, e, box)
@@ -79,8 +77,6 @@ export const register: Register = (on, options) => {
     return stored
   }).catch(($, e, next) => next(e))
 
-  // The band above the prompt and a sent prompt's row: a chip per picture,
-  // pressed to show it big in the pane (see chips.tsx).
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     noteLayout(e)
     return (await drawBand($, e, options)) ?? next(e)

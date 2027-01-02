@@ -1,9 +1,5 @@
 // Admitting pictures: the one step by which intake (a draft's capture, a
-// stored prompt's bytes) turns what it found into listed pictures. Each
-// arrival is written to its source file if it came as bytes, made into a PNG
-// and thumbnails, and the made ones are put in the list in one change,
-// capped to the newest MAX_KEPT. What got listed is warmed (its cells made
-// ahead) and handed back; what didn't goes when the work ends.
+// stored prompt's bytes) turns what it found into listed pictures.
 
 import type { EngineInterface, PluginOptions } from 'claude-code'
 
@@ -47,7 +43,6 @@ export async function admit(
   return listed
 }
 
-/** One arrival made: written to its source file when it came as bytes, then its PNG and thumbnails. */
 async function make($: $, work: Work, arrival: Arrival) {
   if ('file' in arrival) return finish($, work, arrival)
   const { base64, ext, ...base } = arrival
