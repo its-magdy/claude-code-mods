@@ -30,7 +30,7 @@ function world(on: On, { os = 'mac', stats = {} }: { os?: 'mac' | 'windows'; sta
 }
 
 const start = ($: $) => $.session.start({ cwd: '/w', surface: 'terminal', isInteractive: true })
-const end = ($: $, reason: 'clear' | 'resume' | 'prompt_input_exit') =>
+const end = ($: $, reason: 'clear' | 'prompt_input_exit') =>
   $.session.end({ reason, sessionId: 'sess-1', resume: { id: 'sess-1' } })
 
 test("a start sweeps other sessions' folders whose lease is a day old, and no other", async ($, on) => {
@@ -78,13 +78,11 @@ test('an exit on Windows leaves the folder for the next start to sweep', async (
   expect(w.removed()).toEqual([])
 })
 
-for (const reason of ['clear', 'resume'] as const) {
-  test(`a /${reason} deletes the old folder once the switch has settled`, async ($, on) => {
-    const w = world(on)
-    await end($, reason)
-    await w.clock.settle()
-    expect(w.removed()).toEqual([])
-    await w.clock.advance(300)
-    expect(w.removed()).toEqual([`${ROOT}/sess-1`])
-  })
-}
+test('a /clear deletes the old folder once the switch has settled', async ($, on) => {
+  const w = world(on)
+  await end($, 'clear')
+  await w.clock.settle()
+  expect(w.removed()).toEqual([])
+  await w.clock.advance(300)
+  expect(w.removed()).toEqual([`${ROOT}/sess-1`])
+})

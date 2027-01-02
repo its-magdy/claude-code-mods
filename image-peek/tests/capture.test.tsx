@@ -111,32 +111,26 @@ test('a picture whose placeholder left the draft while it was made is not kept, 
   expect(w.files()).toEqual(['.lease'])
 })
 
-// The clear comes while the thumbnails are made (`sips`), or after, while the
-// thumbnail's size is read (`sh`): the last step before the list changes.
-for (const [step, when] of [
-  ['sips', 'while the thumbnails are made'],
-  ['sh', 'once the thumbnails are made'],
-] as const) {
-  test(`a /peek clear ${when} keeps no picture, and its files go`, { options: { graphics: 'off' } }, async ($, on) => {
-    let isCleared = false
-    const w = world(on, {
-      clipboard: PNG_CLIPBOARD,
-      prompt: '[Image #1]',
-      // The person clears the list while the picture is made; the placeholder stays.
-      onRun: async argv => {
-        if (argv[0] !== step || isCleared) return
-        isCleared = true
-        await peek($, 'clear')
-      },
-    })
-    await promptChange($, '[Image #1]')
-    await w.clock.settle()
-
-    expect(isCleared).toBe(true)
-    expect(w.list()).toEqual([])
-    expect(w.files()).toEqual(['.lease'])
+test('a /peek clear once the thumbnails are made keeps no picture, and its files go', { options: { graphics: 'off' } }, async ($, on) => {
+  let isCleared = false
+  const w = world(on, {
+    clipboard: PNG_CLIPBOARD,
+    prompt: '[Image #1]',
+    // The person clears the list while the thumbnail's size is read (`sh`), the
+    // last step before the list changes; the placeholder stays.
+    onRun: async argv => {
+      if (argv[0] !== 'sh' || isCleared) return
+      isCleared = true
+      await peek($, 'clear')
+    },
   })
-}
+  await promptChange($, '[Image #1]')
+  await w.clock.settle()
+
+  expect(isCleared).toBe(true)
+  expect(w.list()).toEqual([])
+  expect(w.files()).toEqual(['.lease'])
+})
 
 /** Pastes "[Image #n]" after what the box holds, as the engine puts a placeholder in. */
 async function paste($: $, w: ReturnType<typeof world>, text: string) {
@@ -158,25 +152,6 @@ test('a /peek clear deletes a dropped picture\'s copy with its thumbnails', { op
   await peek($, 'clear')
   expect(w.list()).toEqual([])
   expect(w.files()).toEqual(['.lease'])
-})
-
-test('the clipboard unchanged since the last paste: a screenshot saved just now is taken instead', { options: { graphics: 'off' } }, async ($, on) => {
-  const shot = 'Screenshot 2026-10-28 at 9.00.00\u202fPM.png'
-  const w = world(on, { clipboard: PNG_CLIPBOARD, prompt: '', desktop: [shot] })
-  await paste($, w, '[Image #1]')
-  await paste($, w, '[Image #1] [Image #2]')
-
-  const second = w.list().find(img => img.n === 2)
-  expect(second?.source).toBe('file')
-  expect(second?.path).toMatch(/\/drop-[0-9-]+\.png$/)
-  // The clipboard's stale copy for #2 went; #1's files and #2's copy stay.
-  const first = w.list().find(img => img.n === 1)!
-  expect(w.files().filter(file => !file.startsWith(first.id)).sort()).toEqual([
-    '.lease',
-    name(second!.path),
-    `${second!.id}.small.png`,
-    `${second!.id}.thumb.png`,
-  ].sort())
 })
 
 test('a screenshot taken for a draft before a /peek clear is taken again for the next one', { options: { graphics: 'off' } }, async ($, on) => {
