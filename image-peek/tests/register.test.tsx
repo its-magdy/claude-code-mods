@@ -1,32 +1,14 @@
 // What the hooks register does as the person sees it: the /peek command, the
 // pane opened for a first pasted picture, and a session switch.
 
-import type { On, PromptChangeInput, RenderViewport } from 'claude-code'
+import type { On, RenderViewport } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
-import type { TestBody } from 'claude-code/testing'
 
 import type { PeekImage } from '../types'
-import { IMAGES_SHAPE } from '../hooks/pictures'
 import { machine } from './machine'
+import { DIR, SHOT, engineRow, memory, peek, promptChange } from './world'
+import type { $ } from './world'
 
-type $ = Parameters<TestBody>[0]
-
-const SHOT: PeekImage = {
-  id: 'msg-1-1',
-  n: 1,
-  path: '/t/claude-image-peek/sess-1/msg-1-1.png',
-  thumb: '/t/claude-image-peek/sess-1/msg-1-1.thumb.png',
-  small: '/t/claude-image-peek/sess-1/msg-1-1.small.png',
-  width: 800,
-  height: 400,
-  source: 'transcript',
-  stage: 'stored',
-  messageId: 'msg-1',
-  promptText: 'fix the margin in [Image #1]',
-  addedAt: 1,
-}
-
-const DIR = '/t/claude-image-peek/sess-1'
 const FULLSCREEN: RenderViewport = { columns: 100, rows: 40, isFullscreen: true }
 const MAIN_SCREEN: RenderViewport = { columns: 100, rows: 40, isFullscreen: false }
 
@@ -37,13 +19,7 @@ const MAIN_SCREEN: RenderViewport = { columns: 100, rows: 40, isFullscreen: fals
  */
 function world(on: On, list: PeekImage[] = []) {
   const clock = mock.clock(on)
-  const stored = new Map<string, unknown>([['images', { shape: IMAGES_SHAPE, value: list }]])
-  let version = 0
-  on('state.get', (_, e) => ({ value: { value: stored.get(e.key), version } }))
-  on('state.set', (_, e) => {
-    stored.set(e.key, e.value)
-    return { value: { isSet: true, version: ++version } }
-  })
+  const { stored, list: listed } = memory(on, list)
   const opened: { focus?: boolean; closeOnEscape?: boolean }[] = []
   let isPlaced = true
   on('ui.open', (_, e) => {
@@ -56,10 +32,7 @@ function world(on: On, list: PeekImage[] = []) {
     return { value: undefined }
   })
   on('ui.toast', () => ({ value: undefined }))
-  on('ui.render', ($, e) => {
-    const { Text } = $.ui.resolve(e)
-    return <Text>engine row</Text>
-  })
+  engineRow(on)
   let prompt = ''
   on('prompt.read', () => ({ value: { text: prompt, cursor: prompt.length } }))
   on('prompt.change', (_, e) => ({ text: e.text }))
@@ -74,7 +47,7 @@ function world(on: On, list: PeekImage[] = []) {
     runs: m.runs,
     removed: m.removed,
     files: () => m.left(DIR),
-    list: () => ((stored.get('images') as { value?: PeekImage[] } | undefined)?.value ?? []) as PeekImage[],
+    list: listed,
     selected: () => stored.get('selected'),
     isDebug: () => stored.get('isDebug'),
     unplace: () => {
@@ -86,19 +59,11 @@ function world(on: On, list: PeekImage[] = []) {
   }
 }
 
-const peek = async ($: $, args: string) =>
-  ((await $.command.run({ command: 'peek', args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 100 } })) as { text?: string })
-    .text
-
-/** Raises `prompt.change` as the engine does when it puts a placeholder in the box itself. */
-const promptChange = ($: $, e: PromptChangeInput) =>
-  ($.prompt as unknown as { change: (e: PromptChangeInput) => Promise<unknown> }).change(e)
-
 /** The engine pastes Image #`n` from the clipboard into the draft, and the picture is made. */
 async function paste($: $, w: ReturnType<typeof world>, n: number) {
   const text = `[Image #${n}]`
   w.setPrompt(text)
-  await promptChange($, { text, cursor: text.length, origin: { kind: 'engine' } })
+  await promptChange($, text)
   await w.clock.settle()
 }
 

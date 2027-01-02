@@ -65,8 +65,8 @@ requests, every Monday at 06:00 UTC and on demand:
   Code versions: the pinned one the mods were verified on (`2.1.358`), which
   must pass, and `latest`, which only warns.
 - **versions:** writes a table to the run summary comparing the pinned Claude
-  Code, the Node.js major and TypeScript with their newest releases (for Node.js, the newest LTS), and warns
-  when Claude Code or Node.js is behind.
+  Code and the Node.js major with their newest releases (for Node.js, the
+  newest LTS), and warns when either is behind.
 
 After checking a mod on a newer Claude Code release, raise the pin in the
 matrix. Keep it first in the list: the `versions` job reads the first entry as

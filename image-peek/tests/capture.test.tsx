@@ -1,26 +1,18 @@
-import type { On, PromptChangeInput, PromptEditInput } from 'claude-code'
+import type { On, PromptEditInput } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
-import type { TestBody } from 'claude-code/testing'
 
-import type { PeekImage } from '../types'
 import { machine } from './machine'
 import type { Clipboard } from './machine'
+import { memory, peek, promptChange } from './world'
+import type { $ } from './world'
 
 // A macOS session with no terminal of its own: TMPDIR and HOME unset put the
 // session's folder here.
 const DIR = '/Library/Caches/claude-image-peek/sess-1'
 const name = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 
-/**
- * Raises `prompt.change` as the engine does when it puts a placeholder in the
- * box itself. The kit dispatches it through every hook, though the type of
- * its `$` lists only the calls a plugin can make.
- */
-const promptChange = ($: Parameters<TestBody>[0], e: PromptChangeInput) =>
-  ($.prompt as unknown as { change: (e: PromptChangeInput) => Promise<unknown> }).change(e)
-
 /** Raises `prompt.edit` as the person's paste or keystroke does. */
-const promptEdit = ($: Parameters<TestBody>[0], e: PromptEditInput) =>
+const promptEdit = ($: $, e: PromptEditInput) =>
   ($.prompt as unknown as { edit: (e: PromptEditInput) => Promise<unknown> }).edit(e)
 
 /**
@@ -44,15 +36,9 @@ function world(
   },
 ) {
   const clock = mock.clock(on)
-  const stored = new Map<string, unknown>()
+  const { list } = memory(on)
   const toasts: string[] = []
   let prompt = options.prompt
-  let version = 0
-  on('state.get', (_, e) => ({ value: { value: stored.get(e.key), version } }))
-  on('state.set', (_, e) => {
-    stored.set(e.key, e.value)
-    return { value: { isSet: true, version: ++version } }
-  })
   on('prompt.read', () => ({ value: { text: prompt, cursor: prompt.length } }))
   on('ui.toast', (_, e) => {
     toasts.push(e.text)
@@ -66,7 +52,6 @@ function world(
   })
   const { clipboard, desktop, disk, onRun, os, magick, dir = DIR } = options
   const { left, runs } = machine(on, { os, env: options.env ?? (os ? undefined : {}), clipboard, desktop, disk, onRun, magick })
-  const list = () => ((stored.get('images') as { value?: PeekImage[] } | undefined)?.value ?? []) as PeekImage[]
   return {
     clock,
     runs,
@@ -83,7 +68,7 @@ const PNG_CLIPBOARD: Clipboard = { change: 7, types: ['public.png'], isImage: tr
 
 test('a placeholder the engine put in is captured from the clipboard and shows in the band', { options: { graphics: 'off' } }, async ($, on) => {
   const w = world(on, { clipboard: PNG_CLIPBOARD, prompt: '[Image #1]' })
-  await promptChange($, { text: '[Image #1]', cursor: 10, origin: { kind: 'engine' } })
+  await promptChange($, '[Image #1]')
   await w.clock.settle()
 
   const [img] = w.list()
@@ -104,7 +89,7 @@ test('a placeholder the engine put in is captured from the clipboard and shows i
 
 test('with no image on the clipboard and no recent screenshot, the placeholder waits for the send', async ($, on) => {
   const w = world(on, { clipboard: { change: 8, types: ['public.utf8-plain-text'], isImage: false }, prompt: '[Image #1]' })
-  await promptChange($, { text: '[Image #1]', cursor: 10, origin: { kind: 'engine' } })
+  await promptChange($, '[Image #1]')
   await w.clock.settle()
 
   expect(w.list()).toEqual([])
@@ -119,7 +104,7 @@ test('a picture whose placeholder left the draft while it was made is not kept, 
     // The person deletes the placeholder while the thumbnails are made.
     onRun: argv => argv[0] === 'sips' && w.setPrompt(''),
   })
-  await promptChange($, { text: '[Image #1]', cursor: 10, origin: { kind: 'engine' } })
+  await promptChange($, '[Image #1]')
   await w.clock.settle()
 
   expect(w.list()).toEqual([])
@@ -141,10 +126,10 @@ for (const [step, when] of [
       onRun: async argv => {
         if (argv[0] !== step || isCleared) return
         isCleared = true
-        await $.command.run({ command: 'peek', args: 'clear', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 100 } })
+        await peek($, 'clear')
       },
     })
-    await promptChange($, { text: '[Image #1]', cursor: 10, origin: { kind: 'engine' } })
+    await promptChange($, '[Image #1]')
     await w.clock.settle()
 
     expect(isCleared).toBe(true)
@@ -154,9 +139,9 @@ for (const [step, when] of [
 }
 
 /** Pastes "[Image #n]" after what the box holds, as the engine puts a placeholder in. */
-async function paste($: Parameters<TestBody>[0], w: ReturnType<typeof world>, text: string) {
+async function paste($: $, w: ReturnType<typeof world>, text: string) {
   w.setPrompt(text)
-  await promptChange($, { text, cursor: text.length, origin: { kind: 'engine' } })
+  await promptChange($, text)
   await w.clock.settle()
 }
 
@@ -170,7 +155,7 @@ test('a /peek clear deletes a dropped picture\'s copy with its thumbnails', { op
   expect(name(dropped!.path)).toMatch(/^drop-/)
   expect(w.files()).toContain(name(dropped!.path))
 
-  await $.command.run({ command: 'peek', args: 'clear', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 100 } })
+  await peek($, 'clear')
   expect(w.list()).toEqual([])
   expect(w.files()).toEqual(['.lease'])
 })
@@ -201,7 +186,7 @@ test('a screenshot taken for a draft before a /peek clear is taken again for the
   await paste($, w, '[Image #1] [Image #2]')
   expect(w.list().find(img => img.n === 2)?.source).toBe('file')
 
-  await $.command.run({ command: 'peek', args: 'clear', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 100 } })
+  await peek($, 'clear')
   await paste($, w, '[Image #1]')
 
   const [img] = w.list()

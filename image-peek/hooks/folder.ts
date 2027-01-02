@@ -1,9 +1,6 @@
 // The session's folder, where the pictures' files live: where it is, made
 // readable by this user alone, and its lease (a file whose age tells another
-// session's sweep the folder is in use), renewed every hour while the session
-// lives. A start sweeps the folders other sessions left behind; an end takes
-// the session's own away, now on an exit, a moment later on a /clear or a
-// /resume.
+// session's sweep the folder is in use).
 
 import type { EngineInterface, NextBudget, SessionEndInput } from 'claude-code'
 
@@ -26,7 +23,7 @@ const made = new Set<string>()
  * This session's folder for pictures. Per session id, since a /clear starts
  * a new one. In the platform's folder only this user reads.
  */
-export async function sessionFolder($: $): Promise<Folder> {
+async function sessionFolder($: $): Promise<Folder> {
   return folderOf($, await $.session.id())
 }
 
@@ -105,7 +102,6 @@ export async function ended($: $, e: SessionEndInput, budget: NextBudget): Promi
   return undefined
 }
 
-/** Deletes a session's folder of pictures. */
 async function removeDir($: $, h: Folder) {
   // Only ever a session's own folder under ours: never the parent, never empty.
   const root = rootOf(h)
