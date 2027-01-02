@@ -11,7 +11,7 @@ import type { Shot } from './host'
 import { addDraft, dropDrafts, hasDraft, placeholders, submitDrafts } from './list'
 import { offerPane } from './pane'
 import { admit } from './admit'
-import { fileFor, keep, later, perGeneration, pictures, run } from './pictures'
+import { fileFor, folder, keep, later, perGeneration, pictures, run } from './pictures'
 import type { Work } from './pictures'
 import { probe } from './session'
 
@@ -135,6 +135,8 @@ async function copyDropped($: $, work: Work, paths: string[]) {
  * copies the work made; what no kept picture takes goes when the work ends.
  */
 async function captureDraft($: $, options: PluginOptions, work: Work, ns: number[], via: string, files: string[]) {
+  // Asked for before any other wait: once the session switched, this would make the new session's folder.
+  await folder($, work)
   const { inFlight } = intake(work)
   for (const [i, n] of ns.entries()) {
     // Claimed before any wait, so a second capture of this number stops here.

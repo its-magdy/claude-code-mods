@@ -698,7 +698,7 @@ test('a stored prompt whose picture cannot be converted leaves no files behind',
 
 test('a stored prompt still being made when the session switches is not kept, and its files go', { options: { graphics: 'file' } }, async ($, on) => {
   const clock = mock.clock(on)
-  const store = memory(on)
+  const store = memory(on, [SHOT])
   on('session.end', (_, e) => ({ sessionId: e.sessionId }))
   let isSwitched = false
   const left = fakeMac(on, true, async argv => {
@@ -751,11 +751,11 @@ test("a sent row's chip opens the pane on its picture; Back goes to the list", a
   await row.unmount()
   expect(opened).toEqual([{ focus: true }])
 
-  const pane = await $.ui.mount(PANE)
+  const pane = await $.ui.mount({ ...PANE, props: { ...PANE.props, isFocused: true } })
   expect((await pane.find({ type: 'Text', text: /^Image 1$/ }))?.text).toBe('Image 1')
   await pane.press({ key: 'back' })
   await pane.unmount()
-  const list = await $.ui.mount(PANE)
+  const list = await $.ui.mount({ ...PANE, props: { ...PANE.props, isFocused: true } })
   expect((await list.find({ type: 'Text', text: /^Sent$/ }))?.text).toBe('Sent')
   expect(await list.find({ key: 'back' })).toBeUndefined()
   await list.unmount()
