@@ -91,13 +91,11 @@ jobs:
           cc_latest = lookup("the latest Claude Code", lambda: fetch("https://registry.npmjs.org/@anthropic-ai/claude-code/latest")["version"])
           node_lts = lookup("the latest Node.js LTS", lambda: next(
               r["version"][1:] for r in fetch("https://nodejs.org/dist/index.json") if r["lts"]))
-          ts_latest = lookup("the latest TypeScript", lambda: fetch("https://registry.npmjs.org/typescript/latest")["version"])
 
           node_lts_major = node_lts and node_lts.split(".")[0]
           rows = [
               ("Claude Code (pinned in the matrix)", cc_used, cc_latest, status(cc_used, cc_latest)),
               ("Node.js (major)", node_used, node_lts and f"{node_lts} (LTS)", status(node_used, node_lts_major)),
-              ("TypeScript (unpinned, via npx)", "latest", ts_latest, "latest" if ts_latest else "unknown"),
           ]
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
               f.write("| Dependency | Used | Latest | Status |\n| --- | --- | --- | --- |\n")

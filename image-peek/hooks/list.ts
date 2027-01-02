@@ -73,7 +73,6 @@ export function forRow(list: readonly PeekImage[], requestId: string, text: stri
   return [...new Map(mine.map(img => [img.n, img])).values()].sort((a, b) => a.n - b.n)
 }
 
-/** The newest MAX_KEPT, oldest first. */
 export const capped = (list: PeekImage[]) => list.sort((a, b) => a.addedAt - b.addedAt).slice(-MAX_KEPT)
 
 /** A draft's picture, in place of an earlier one of its number. */
