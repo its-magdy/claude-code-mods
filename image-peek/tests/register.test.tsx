@@ -229,6 +229,7 @@ test("a /resume clears the list, then reads the resumed conversation's pictures 
   expect(w.list()).toEqual([])
   await w.clock.settle()
   // The switch settles before the old folder goes and the pictures are read back.
+  expect(w.removed()).toEqual([])
   expect(w.list()).toEqual([])
   await w.clock.advance(300)
   await w.clock.settle()
